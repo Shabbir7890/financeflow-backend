@@ -48,3 +48,28 @@ async def root():
 @app.get("/api/health")
 async def health_check():
     return {"status": "healthy"}
+
+@app.get("/api/debug/db")
+async def debug_db():
+    """Test database connection and show config (for debugging only)."""
+    import traceback
+    try:
+        from app.database import execute_query_one
+        result = execute_query_one("SELECT COUNT(*) as user_count FROM users")
+        return {
+            "status": "connected",
+            "user_count": result["user_count"] if result else 0,
+            "db_host": settings.SUPABASE_DB_HOST[:20] + "..." if settings.SUPABASE_DB_HOST else "NOT SET",
+            "db_user": settings.SUPABASE_DB_USER[:15] + "..." if settings.SUPABASE_DB_USER else "NOT SET",
+            "db_name": settings.SUPABASE_DB_NAME or "NOT SET",
+        }
+    except Exception as e:
+        return {
+            "status": "error",
+            "error": str(e),
+            "db_host": settings.SUPABASE_DB_HOST or "NOT SET",
+            "db_user": settings.SUPABASE_DB_USER or "NOT SET",
+            "db_name": settings.SUPABASE_DB_NAME or "NOT SET",
+            "db_password_set": bool(settings.SUPABASE_DB_PASSWORD),
+        }
+
